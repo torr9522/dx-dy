@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.9] - 2026-11-08
+
+- Deduplicate protected workspace and subscription-detail requests with a
+  session-scoped in-memory cache, shared in-flight promises and stale-response
+  protection.
+- Remove the unconditional full workspace refresh from initial Subscription
+  Management loading and refresh only affected resources after successful
+  mutations.
+- Reuse Multi-client profile results within the authenticated session and clear
+  all protected values and requests on logout, authentication failure or
+  session replacement.
+- Memoize repeated Node Library, Dashboard and Subscription ordering
+  calculations without changing layout, theme, routing or interaction rules.
+- Preserve the v0.3.3 atomic authentication gate and false-empty protection,
+  schema 004, APIs, subscription output, deployment architecture and all v0.3.8
+  Caddy behavior.
+
 ## [0.3.8] - 2026-11-03
 
 - Preserve a customized, valid and healthy dx-dy Caddy fragment during runtime

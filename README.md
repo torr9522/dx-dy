@@ -1,12 +1,11 @@
-# dx-dy 0.3.8
+# dx-dy 0.3.9
 
-Version 0.3.8 retains the 0.3.7 Caddy main-configuration discovery fix, preserves
-customized site fragments during updates, and verifies rollback health only
-after the restored application is running. Version 0.3.6 replaced the previous
-green brand palette with a light blue theme
-while preserving the v0.3.5 page structure, browser routing, component layout,
-typography and interactions. Light, dark and system theme selection remains
-available. Schema 004, APIs, renderers, backups and persisted data are unchanged.
+Version 0.3.9 retains all v0.3.8 Caddy update and rollback behavior while
+deduplicating protected requests, reusing session-scoped Subscription data and
+reducing repeated React calculations. It preserves the v0.3.6 light blue theme,
+v0.3.5 browser routing and v0.3.3 atomic authentication/data gate. Light, dark
+and system theme selection remains available. Schema 004, APIs, renderers,
+backups and persisted data are unchanged.
 
 Global Node deletion detaches its subscription references atomically,
 preserving subscriptions, tokens, Local Nodes and the remaining saved order.
@@ -63,8 +62,8 @@ bash <(curl -fsSL https://github.com/torr9522/dx-dy/releases/latest/download/ins
 安装器会安装宿主 Caddy，询问管理域名、可选独立订阅域名和管理员凭据，然后创建：
 
 ```text
-/opt/dx-dy/releases/0.3.8/
-/opt/dx-dy/current -> releases/0.3.8
+/opt/dx-dy/releases/0.3.9/
+/opt/dx-dy/current -> releases/0.3.9
 /etc/dx-dy/
 /var/lib/dx-dy/dx-dy.db
 /var/backups/dx-dy/
