@@ -78,6 +78,8 @@ test("existing subscription selection cannot open before persisted entries load"
   await page.getByRole("button", { name: "保存并返回", exact: true }).click();
   await expect(page.locator(".subscription-node-row")).toHaveCount(1);
   await page.getByRole("button", { name: "返回订阅列表", exact: true }).click();
+  await page.reload();
+  await page.getByRole("link", { name: "订阅", exact: true }).click();
   let release!: () => void;
   const held = new Promise<void>((resolve) => {
     release = resolve;
@@ -106,6 +108,19 @@ test("existing subscription selection cannot open before persisted entries load"
     release();
   }
   await expect(page.locator(".subscription-node-row")).toHaveCount(1);
+  await page.getByRole("button", { name: "返回订阅列表", exact: true }).click();
+  await page.unroute(`**/api/subscriptions/${subscription.id}/entries`);
+  let warmRequests = 0;
+  await page.route(
+    `**/api/subscriptions/${subscription.id}/entries`,
+    async (route) => {
+      warmRequests += 1;
+      await route.continue();
+    },
+  );
+  await row.getByRole("button", { name: "管理订阅", exact: true }).click();
+  await expect(page.locator(".subscription-node-row")).toHaveCount(1);
+  expect(warmRequests).toBe(0);
   await page.getByRole("button", { name: "添加节点", exact: true }).click();
   await page.getByRole("button", { name: /从节点库选择节点/ }).click();
   await page
@@ -123,14 +138,14 @@ test("existing subscription selection cannot open before persisted entries load"
     .check();
   await page.getByRole("button", { name: "保存并返回", exact: true }).click();
   await expect(page.locator(".subscription-node-row")).toHaveCount(2);
-  await page.reload();
   const entries = await (
     await context.request.get(`/api/subscriptions/${subscription.id}/entries`)
   ).json();
   expect(
     entries.map((entry: { node: { name: string } }) => entry.node.name),
   ).toEqual(names);
-  await page.getByRole("link", { name: "订阅", exact: true }).click();
+  await page.getByRole("button", { name: "返回订阅列表", exact: true }).click();
+  await page.reload();
   await page.unroute(`**/api/subscriptions/${subscription.id}/entries`);
   let failOnce = true;
   await page.route(

@@ -47,6 +47,12 @@ import type {
 import { api } from "./api";
 import { getField, nodeMatches, setField } from "./fields";
 import {
+  fetchProtectedResource,
+  isResourceCancellation,
+  readProtectedResource,
+  resourceKeys,
+} from "./resourceCache";
+import {
   SelectionMaster,
   SelectedNodesDialog,
   semanticDuplicateOf,
@@ -280,9 +286,21 @@ function MultiClientSubscription({
         onClick={async () => {
           setBusy(true);
           try {
-            setData(await api<Result>(`/subscriptions/${profileId}/clients`));
+            setData(
+              await fetchProtectedResource(
+                resourceKeys.clientProfiles(profileId),
+                (signal) =>
+                  api<Result>(
+                    `/subscriptions/${profileId}/clients`,
+                    "GET",
+                    undefined,
+                    { signal },
+                  ),
+              ),
+            );
           } catch (error) {
-            notify((error as Error).message);
+            if (!isResourceCancellation(error))
+              notify((error as Error).message);
           } finally {
             setBusy(false);
           }
@@ -1221,9 +1239,17 @@ export function SubscriptionDetail({
   onSaved: () => Promise<void>;
 }) {
   const [profile, setProfile] = useState(initial);
-  const [entries, setEntries] = useState<SubscriptionEntry[]>([]);
-  const [ordered, setOrdered] = useState<SubscriptionEntry[]>([]);
-  const [entriesLoaded, setEntriesLoaded] = useState(false);
+  const entriesKey = resourceKeys.subscriptionEntries(initial.id);
+  const cachedEntries = readProtectedResource<SubscriptionEntry[]>(entriesKey);
+  const [entries, setEntries] = useState<SubscriptionEntry[]>(
+    cachedEntries ?? [],
+  );
+  const [ordered, setOrdered] = useState<SubscriptionEntry[]>(
+    cachedEntries ?? [],
+  );
+  const [entriesLoaded, setEntriesLoaded] = useState(
+    cachedEntries !== undefined,
+  );
   const [entriesLoadError, setEntriesLoadError] = useState<string | null>(null);
   const [view, setView] = useState<"main" | "add" | "library" | "local">(
     "main",
@@ -1239,18 +1265,35 @@ export function SubscriptionDetail({
     }),
   );
   const reloadEntries = async () => {
-    const result = await api<SubscriptionEntry[]>(
-      `/subscriptions/${profile.id}/entries`,
+    const result = await fetchProtectedResource(
+      resourceKeys.subscriptionEntries(profile.id),
+      (signal) =>
+        api<SubscriptionEntry[]>(
+          `/subscriptions/${profile.id}/entries`,
+          "GET",
+          undefined,
+          { signal },
+        ),
     );
     setEntries(result);
     setOrdered(result);
-    await onSaved();
     setEntriesLoadError(null);
     setEntriesLoaded(true);
   };
+  const synchronizeAfterMutation = async () => {
+    await reloadEntries();
+    await onSaved();
+  };
   const refreshEntryDetails = async () => {
-    const result = await api<SubscriptionEntry[]>(
-      `/subscriptions/${profile.id}/entries`,
+    const result = await fetchProtectedResource(
+      resourceKeys.subscriptionEntries(profile.id),
+      (signal) =>
+        api<SubscriptionEntry[]>(
+          `/subscriptions/${profile.id}/entries`,
+          "GET",
+          undefined,
+          { signal },
+        ),
     );
     const byId = new Map(result.map((entry) => [entry.id, entry]));
     setEntries(result);
@@ -1261,7 +1304,8 @@ export function SubscriptionDetail({
   };
   useEffect(() => {
     void reloadEntries().catch((error) => {
-      setEntriesLoadError((error as Error).message);
+      if (!isResourceCancellation(error))
+        setEntriesLoadError((error as Error).message);
     });
   }, [profile.id]);
   const draftDirty = !sameNumbers(
@@ -1278,6 +1322,10 @@ export function SubscriptionDetail({
     );
   }, [ordered, search]);
   const visibleIds = visible.map((entry) => entry.id);
+  const orderedIndex = useMemo(
+    () => new Map(ordered.map((entry, index) => [entry.id, index])),
+    [ordered],
+  );
   const duplicateCount = useMemo(() => {
     const seen = new Set<string>();
     let count = 0;
@@ -1312,7 +1360,7 @@ export function SubscriptionDetail({
         entry_ids: ordered.map((entry) => entry.id),
       });
       selection.clearAll();
-      await reloadEntries();
+      await synchronizeAfterMutation();
       common.notify("节点与顺序已保存");
     } catch (error) {
       common.notify((error as Error).message);
@@ -1331,8 +1379,8 @@ export function SubscriptionDetail({
   const drag = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
     move(
-      ordered.findIndex((entry) => entry.id === Number(active.id)),
-      ordered.findIndex((entry) => entry.id === Number(over.id)),
+      orderedIndex.get(Number(active.id)) ?? -1,
+      orderedIndex.get(Number(over.id)) ?? -1,
     );
   };
   const leaveMain = () => {
@@ -1378,7 +1426,7 @@ export function SubscriptionDetail({
           .filter((entry) => entry.source === "global")
           .map((entry) => entry.node.id)}
         close={() => setView("add")}
-        saved={reloadEntries}
+        saved={synchronizeAfterMutation}
         finish={() => setView("main")}
         notify={common.notify}
         confirm={common.confirm}
@@ -1389,7 +1437,7 @@ export function SubscriptionDetail({
       <LocalImport
         profileId={profile.id}
         close={() => setView("add")}
-        saved={reloadEntries}
+        saved={synchronizeAfterMutation}
         finish={() => setView("main")}
         notify={common.notify}
       />
@@ -1578,9 +1626,7 @@ export function SubscriptionDetail({
           >
             <div className="subscription-node-list">
               {visible.map((entry) => {
-                const index = ordered.findIndex(
-                  (candidate) => candidate.id === entry.id,
-                );
+                const index = orderedIndex.get(entry.id) ?? -1;
                 return (
                   <SortableEntry
                     key={entry.id}

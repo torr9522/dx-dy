@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   Copy,
@@ -95,6 +95,10 @@ function Filters({
   setStatus: (value: string) => void;
   searchLabel: string;
 }) {
+  const tags = useMemo(
+    () => [...new Set(nodes.flatMap((node) => node.tags))].sort(),
+    [nodes],
+  );
   return (
     <div className="node-filters">
       <label className="search">
@@ -124,7 +128,7 @@ function Filters({
         onChange={(e) => setTag(e.target.value)}
       >
         <option value="">所有标签</option>
-        {[...new Set(nodes.flatMap((node) => node.tags))].sort().map((item) => (
+        {tags.map((item) => (
           <option key={item}>{item}</option>
         ))}
       </select>
@@ -176,22 +180,35 @@ export function NodeLibrary({
   const [status, setStatus] = useState("");
   const selection = useNodeSelection();
   const [reviewOpen, setReviewOpen] = useState(false);
-  const activeGroup = groups.find((item) => item.id === activeGroupId) || null;
-  const groupNodes =
-    activeGroupId === null
-      ? []
-      : nodes.filter((node) => node.group_id === activeGroupId);
-  const source = groupNodes;
-  const visible = source.filter((node) =>
-    nodeMatches(node, search, protocol, tag, status),
+  const activeGroup = useMemo(
+    () => groups.find((item) => item.id === activeGroupId) || null,
+    [activeGroupId, groups],
   );
+  const groupNodes = useMemo(
+    () =>
+      activeGroupId === null
+        ? []
+        : nodes.filter((node) => node.group_id === activeGroupId),
+    [activeGroupId, nodes],
+  );
+  const source = groupNodes;
+  const visible = useMemo(
+    () =>
+      source.filter((node) => nodeMatches(node, search, protocol, tag, status)),
+    [protocol, search, source, status, tag],
+  );
+  const visibleIds = useMemo(() => visible.map((node) => node.id), [visible]);
   const editGroup = (group: NodeGroup | "new") => {
     setGroupEditor(group);
     setGroupName(group === "new" ? "" : group.name);
   };
-  const targetKeys = new Set(groupNodes.map((node) => node.semantic_key));
-  const copyCandidates = nodes.filter(
-    (node) => node.group_id === sourceGroupId,
+  const targetKeys = useMemo(
+    () => new Set(groupNodes.map((node) => node.semantic_key)),
+    [groupNodes],
+  );
+  const copyCandidates = useMemo(
+    () => nodes.filter((node) => node.group_id === sourceGroupId),
+    [nodes, sourceGroupId],
   );
   const copyDisabled = (node: NodeRecord) => targetKeys.has(node.semantic_key);
   useEffect(() => {
@@ -394,10 +411,8 @@ export function NodeLibrary({
             <div className="selection-toolbar">
               <SelectionMaster
                 selected={selection.selected}
-                selectableIds={visible.map((node) => node.id)}
-                toggle={() =>
-                  selection.toggleVisible(visible.map((node) => node.id))
-                }
+                selectableIds={visibleIds}
+                toggle={() => selection.toggleVisible(visibleIds)}
                 label="当前节点"
               />
             </div>
@@ -429,14 +444,14 @@ export function NodeLibrary({
                           event.preventDefault();
                           selection.toggleOne(node.id, {
                             shiftKey: true,
-                            visibleIds: visible.map((item) => item.id),
+                            visibleIds,
                           });
                         }
                       }}
                       onClick={(event) => {
                         if (!event.shiftKey && shouldToggleRow(event.target))
                           selection.toggleOne(node.id, {
-                            visibleIds: visible.map((item) => item.id),
+                            visibleIds,
                           });
                       }}
                     >
@@ -450,7 +465,7 @@ export function NodeLibrary({
                             selection.toggleOne(node.id, {
                               checked: event.currentTarget.checked,
                               shiftKey: event.shiftKey,
-                              visibleIds: visible.map((item) => item.id),
+                              visibleIds,
                             });
                           }}
                           onChange={() => undefined}

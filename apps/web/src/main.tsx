@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
@@ -31,10 +31,15 @@ import type {
   Envelope,
   NodeGroup,
 } from "../../../packages/shared/schema";
-import { ApiError, api, setCsrf } from "./api";
+import { ApiError, api, setCsrf, setUnauthorizedHandler } from "./api";
 import { getField, setField } from "./fields";
 import { NodeLibrary } from "./NodeLibrary";
 import { SubscriptionDetail, SubscriptionList } from "./Subscriptions";
+import {
+  clearProtectedResources,
+  fetchProtectedResource,
+  resourceKeys,
+} from "./resourceCache";
 import "./style.css";
 type SettingsData = {
   site_name: string;
@@ -58,6 +63,7 @@ type BusinessData = {
   groups: NodeGroup[];
   settings: SettingsData;
 };
+type WorkspaceResource = keyof BusinessData;
 type AppPhase =
   | "bootstrapping"
   | "unauthenticated"
@@ -78,6 +84,33 @@ const labelProtocol = (s: string) =>
       : s.toUpperCase();
 const security = (n: NormalizedNode) =>
   n["reality-opts"] ? "Reality" : n.tls ? "TLS" : "无 TLS";
+const loadWorkspaceResource = (resource: WorkspaceResource) => {
+  if (resource === "nodes")
+    return fetchProtectedResource(resourceKeys.nodes, (protectedSignal) =>
+      api<NodeRecord[]>("/nodes", "GET", undefined, {
+        signal: protectedSignal,
+      }),
+    );
+  if (resource === "profiles")
+    return fetchProtectedResource(
+      resourceKeys.subscriptions,
+      (protectedSignal) =>
+        api<Profile[]>("/subscriptions", "GET", undefined, {
+          signal: protectedSignal,
+        }),
+    );
+  if (resource === "settings")
+    return fetchProtectedResource(resourceKeys.settings, (protectedSignal) =>
+      api<SettingsData>("/settings", "GET", undefined, {
+        signal: protectedSignal,
+      }),
+    );
+  return fetchProtectedResource(resourceKeys.groups, (protectedSignal) =>
+    api<NodeGroup[]>("/node-groups", "GET", undefined, {
+      signal: protectedSignal,
+    }),
+  );
+};
 function Field({
   label,
   children,
@@ -172,12 +205,14 @@ function App() {
     setTimeout(() => setToast(""), 4500);
   };
   const fetchBusinessData = async (signal?: AbortSignal) => {
+    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
     const [n, p, s, g] = await Promise.all([
-      api<NodeRecord[]>("/nodes", "GET", undefined, { signal }),
-      api<Profile[]>("/subscriptions", "GET", undefined, { signal }),
-      api<SettingsData>("/settings", "GET", undefined, { signal }),
-      api<NodeGroup[]>("/node-groups", "GET", undefined, { signal }),
+      loadWorkspaceResource("nodes") as Promise<NodeRecord[]>,
+      loadWorkspaceResource("profiles") as Promise<Profile[]>,
+      loadWorkspaceResource("settings") as Promise<SettingsData>,
+      loadWorkspaceResource("groups") as Promise<NodeGroup[]>,
     ]);
+    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
     return { nodes: n, profiles: p, settings: s, groups: g };
   };
   const fetchBusinessDataWithRetry = async (signal?: AbortSignal) => {
@@ -194,7 +229,32 @@ function App() {
     }
   };
   const commitBusinessData = (data: BusinessData) => setBusinessData(data);
-  const refresh = async () => commitBusinessData(await fetchBusinessData());
+  const refreshResources = async (...resources: WorkspaceResource[]) => {
+    const updates = await Promise.all(
+      resources.map(async (resource) => [
+        resource,
+        await loadWorkspaceResource(resource),
+      ]),
+    );
+    setBusinessData((current) =>
+      current
+        ? ({ ...current, ...Object.fromEntries(updates) } as BusinessData)
+        : current,
+    );
+  };
+  const refreshNodeWorkspace = () =>
+    refreshResources("nodes", "groups", "profiles");
+  const refreshNodesAndGroups = () => refreshResources("nodes", "groups");
+  const refreshSubscriptions = () => refreshResources("profiles");
+  const refreshSettings = () => refreshResources("settings");
+  const resetAuthentication = () => {
+    authGeneration.current += 1;
+    clearProtectedResources();
+    setCsrf("");
+    setUser(null);
+    setBusinessData(null);
+    setPhase("unauthenticated");
+  };
   const establishSession = async (
     scope: AppFailure["scope"],
     signal?: AbortSignal,
@@ -247,9 +307,14 @@ function App() {
     notify("已复制到剪贴板");
   };
   useEffect(() => {
+    setUnauthorizedHandler(resetAuthentication);
     const controller = new AbortController();
     establishSession("connection", controller.signal).catch(() => undefined);
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      setUnauthorizedHandler(undefined);
+      clearProtectedResources();
+    };
   }, []);
   useEffect(() => {
     localStorage.setItem("psm-theme", theme);
@@ -388,7 +453,7 @@ function App() {
             单管理员 · 私有管理
           </span>
           <a href="/source.tar.gz">源码 · AGPL-3.0</a>
-          <small>dx-dy v0.3.8</small>
+          <small>dx-dy v0.3.9</small>
         </div>
       </aside>
       <main>
@@ -415,11 +480,7 @@ function App() {
               onClick={() =>
                 action(async () => {
                   await api("/auth/logout", "POST", {});
-                  authGeneration.current += 1;
-                  setCsrf("");
-                  setUser(null);
-                  setBusinessData(null);
-                  setPhase("unauthenticated");
+                  resetAuthentication();
                 })
               }
             >
@@ -482,7 +543,7 @@ function App() {
                   setActiveGroupId={(id) =>
                     navigate(id === null ? "/nodes" : `/nodes/groups/${id}`)
                   }
-                  refresh={refresh}
+                  refresh={refreshNodeWorkspace}
                   notify={notify}
                   copy={copy}
                   edit={setEditing}
@@ -502,7 +563,7 @@ function App() {
                     setActiveGroupId={(id) =>
                       navigate(id === null ? "/nodes" : `/nodes/groups/${id}`)
                     }
-                    refresh={refresh}
+                    refresh={refreshNodeWorkspace}
                     notify={notify}
                     copy={copy}
                     edit={setEditing}
@@ -519,7 +580,7 @@ function App() {
                 <SubscriptionList
                   profiles={profiles}
                   open={(profile) => navigate(`/subscriptions/${profile.id}`)}
-                  refresh={refresh}
+                  refresh={refreshSubscriptions}
                   notify={notify}
                   copy={copy}
                   confirm={setConfirm}
@@ -537,7 +598,7 @@ function App() {
                     groups={groups}
                     notify={notify}
                     copy={copy}
-                    onSaved={refresh}
+                    onSaved={refreshSubscriptions}
                     onBack={() => navigate("/subscriptions")}
                     confirm={setConfirm}
                   />
@@ -551,14 +612,10 @@ function App() {
               element={
                 <SettingsPage
                   initial={settings}
-                  onSave={refresh}
+                  onSave={refreshSettings}
                   notify={notify}
                   onPasswordChanged={() => {
-                    authGeneration.current += 1;
-                    setCsrf("");
-                    setUser(null);
-                    setBusinessData(null);
-                    setPhase("unauthenticated");
+                    resetAuthentication();
                   }}
                 />
               }
@@ -572,7 +629,7 @@ function App() {
         key={`${importOpen}:${activeGroupId}`}
         open={importOpen}
         onClose={() => setImportOpen(false)}
-        onSaved={refresh}
+        onSaved={refreshNodesAndGroups}
         notify={notify}
         groups={groups}
         initialGroupId={activeGroupId}
@@ -582,7 +639,7 @@ function App() {
           key={editing.id}
           node={editing}
           onClose={() => setEditing(null)}
-          onSaved={refresh}
+          onSaved={refreshNodesAndGroups}
           notify={notify}
           copy={copy}
           confirm={setConfirm}
@@ -591,7 +648,7 @@ function App() {
       <NewProfile
         open={newProfile}
         close={() => setNewProfile(false)}
-        saved={refresh}
+        saved={refreshSubscriptions}
         notify={notify}
       />
       <Modal
@@ -782,17 +839,36 @@ function Dashboard({
   profiles: Profile[];
   go: (s: string) => void;
 }) {
-  const cards = [
-    ["节点总数", nodes.length, Network],
-    ["启用节点", nodes.filter((n) => n.enabled).length, ShieldCheck],
-    ["订阅配置", profiles.length, Layers],
-  ] as const;
-  const recent = [
-    ...nodes.map((n) => ({ name: n.name, kind: "节点", at: n.updated_at })),
-    ...profiles.map((n) => ({ name: n.name, kind: "订阅", at: n.updated_at })),
-  ]
-    .sort((a, b) => b.at.localeCompare(a.at))
-    .slice(0, 7);
+  const { cards, protocolCounts, recent } = useMemo(() => {
+    const counts = new Map(protocols.map((protocol) => [protocol, 0]));
+    let enabled = 0;
+    for (const node of nodes) {
+      if (node.enabled) enabled += 1;
+      counts.set(node.protocol, (counts.get(node.protocol) ?? 0) + 1);
+    }
+    return {
+      cards: [
+        ["节点总数", nodes.length, Network],
+        ["启用节点", enabled, ShieldCheck],
+        ["订阅配置", profiles.length, Layers],
+      ] as const,
+      protocolCounts: counts,
+      recent: [
+        ...nodes.map((node) => ({
+          name: node.name,
+          kind: "节点",
+          at: node.updated_at,
+        })),
+        ...profiles.map((profile) => ({
+          name: profile.name,
+          kind: "订阅",
+          at: profile.updated_at,
+        })),
+      ]
+        .sort((left, right) => right.at.localeCompare(left.at))
+        .slice(0, 7),
+    };
+  }, [nodes, profiles]);
   return (
     <>
       <div className="stats">
@@ -814,7 +890,7 @@ function Dashboard({
           <h2>协议分布</h2>
           <p className="muted">节点库中的协议组成</p>
           {protocols.map((p) => {
-            const count = nodes.filter((n) => n.protocol === p).length;
+            const count = protocolCounts.get(p) ?? 0;
             return (
               <div className="distribution" key={p}>
                 <span>{labelProtocol(p)}</span>
