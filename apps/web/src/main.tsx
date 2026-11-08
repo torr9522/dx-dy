@@ -30,6 +30,7 @@ import type {
   NormalizedNode,
   Envelope,
   NodeGroup,
+  SubscriptionEntry,
 } from "../../../packages/shared/schema";
 import { ApiError, api, setCsrf, setUnauthorizedHandler } from "./api";
 import { getField, setField } from "./fields";
@@ -270,6 +271,22 @@ function App() {
         { signal },
       );
       setCsrf(me.csrf);
+      const detailMatch = matchPath(
+        "/subscriptions/:subscriptionId",
+        location.pathname,
+      );
+      const detailId = Number(detailMatch?.params.subscriptionId);
+      if (Number.isSafeInteger(detailId) && detailId > 0)
+        void fetchProtectedResource(
+          resourceKeys.subscriptionEntries(detailId),
+          (protectedSignal) =>
+            api<SubscriptionEntry[]>(
+              `/subscriptions/${detailId}/entries`,
+              "GET",
+              undefined,
+              { signal: protectedSignal },
+            ),
+        ).catch(() => undefined);
       const data = await fetchBusinessDataWithRetry(signal);
       if (signal?.aborted || generation !== authGeneration.current) return;
       commitBusinessData(data);

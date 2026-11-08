@@ -30,7 +30,29 @@ test("deep link deduplicates bootstrap and warm dialogs reuse protected cache", 
   });
 
   try {
-    await page.goto(`/subscriptions/${profile.id}`);
+    let releaseNodes!: () => void;
+    const heldNodes = new Promise<void>((resolve) => {
+      releaseNodes = resolve;
+    });
+    let entriesStarted = false;
+    await page.route("**/api/nodes", async (route) => {
+      await heldNodes;
+      await route.fallback();
+    });
+    await page.route(
+      `**/api/subscriptions/${profile.id}/entries`,
+      async (route) => {
+        entriesStarted = true;
+        await route.fallback();
+      },
+    );
+    const navigation = page.goto(`/subscriptions/${profile.id}`);
+    try {
+      await expect.poll(() => entriesStarted).toBe(true);
+    } finally {
+      releaseNodes();
+    }
+    await navigation;
     await expect(
       page.getByRole("button", { name: "添加节点", exact: true }),
     ).toBeVisible();
