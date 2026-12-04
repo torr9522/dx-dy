@@ -70,8 +70,8 @@ The project uses decimal increments with carry: `0.1.8`, `0.1.9`, `0.2.0`,
 Versions from 0.1.8 onward use one annotated, unsigned `vX.Y.Z` tag after the
 full gate; no new RC tags. Historical RC tags remain part of history.
 
-The current release baseline is `v0.3.8`. Never move an existing public tag.
-The current source version is `0.3.9`; version 0.3.4 was intentionally skipped
+The current release baseline is `v0.3.9`. Never move an existing public tag.
+The current source version is `0.3.10`; version 0.3.4 was intentionally skipped
 by explicit versioning decision. Migrations 001–004 are immutable and no new
 migration is required for the performance optimization.
 
@@ -99,6 +99,10 @@ orders rollback health verification after the restored application starts.
 Version 0.3.9 adds session-scoped request deduplication and protected in-memory
 resource caching, precise mutation invalidation and focused React derivation
 memoization without changing the framework, schema, authentication or UI.
+Version 0.3.10 throttles persistent Session touches without changing fixed
+expiration, commits authoritative node-import responses directly to protected
+workspace state and adds safe Server-Timing diagnostics to authenticated
+management APIs.
 
 ## Git Safety And Privacy
 

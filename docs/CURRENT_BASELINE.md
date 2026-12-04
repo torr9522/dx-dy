@@ -2,11 +2,11 @@
 
 ## Release Boundary
 
-The immutable public baseline is v0.3.8 at commit
-`f8906bd10c410cf5c814bd4634c3b82793e30b5f`. Version 0.3.9 retains the v0.3.8
-Caddy reconciliation and rollback fixes while removing redundant workspace
-requests, reusing protected session data and reducing repeated React
-calculations. It does not change the v0.3.5
+The immutable public baseline is v0.3.9 at commit
+`7ae3848d0da2ed3df1545f04b90b3101ca61896b`. Version 0.3.10 retains the v0.3.9
+request coordination and Caddy behavior while throttling Session persistence,
+using authoritative node-import responses for precise workspace updates and
+adding protected management API timing diagnostics. It does not change the v0.3.5
 SPA navigation, the 0.3.3 login/bootstrap false-empty fix or the database
 schema. Version 0.3.4 was skipped by explicit user decision.
 Independent Node Groups remain the sole user-visible Global Node ownership and
@@ -14,15 +14,15 @@ organization model. Canonical Generic subscriptions retain their v0.3.0 bytes.
 
 ## Release Identity
 
-- Current source version: **0.3.9**
-- Previous stable: **v0.3.8**
+- Current source version: **0.3.10**
+- Previous stable: **v0.3.9**
 - Brand/manager: **dx-dy**
 - Release model: direct annotated unsigned `vX.Y.Z` tags
 - Runtime model: **native-systemd**
 - Bundled Node runtime: **26.10.0**
 - Database schema: **004**
 
-Public tags are immutable. Version 0.3.9 does not rewrite migrations 001-004,
+Public tags are immutable. Version 0.3.10 does not rewrite migrations 001-004,
 drop a table, or transform existing business data.
 
 ## Persistence And Invariants
@@ -74,6 +74,6 @@ rollback, and runs private known-identity scanning when configured.
 
 ## Version Boundary
 
-The v0.3.5, v0.3.6, v0.3.7 and v0.3.8 source, tags and Releases remain
-immutable. The current development source is v0.3.9. No v0.3.9 tag or Release
+The v0.3.5, v0.3.6, v0.3.7, v0.3.8 and v0.3.9 source, tags and Releases remain
+immutable. The current development source is v0.3.10. No v0.3.10 tag or Release
 exists at this development baseline.

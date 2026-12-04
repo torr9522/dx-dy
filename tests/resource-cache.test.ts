@@ -7,6 +7,7 @@ import {
   invalidateProtectedResources,
   readProtectedResource,
   resourceKeys,
+  writeProtectedResource,
 } from "../apps/web/src/resourceCache";
 
 const deferred = <T>() => {
@@ -53,6 +54,20 @@ describe("protected resource cache", () => {
     await expect(
       fetchProtectedResource("resource", async () => 2),
     ).resolves.toBe(2);
+  });
+
+  it("commits an authoritative mutation result at the current revision", async () => {
+    const request = deferred<number[]>();
+    const pending = fetchProtectedResource(
+      resourceKeys.nodes,
+      async () => request.promise,
+    );
+    invalidateForMutation("/nodes/import", "POST");
+    writeProtectedResource(resourceKeys.nodes, [9]);
+    request.resolve([1]);
+
+    await expect(pending).rejects.toBeInstanceOf(StaleResourceError);
+    expect(readProtectedResource(resourceKeys.nodes)).toEqual([9]);
   });
 
   it("clears values and rejects old-session responses", async () => {

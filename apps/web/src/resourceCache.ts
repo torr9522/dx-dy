@@ -50,6 +50,12 @@ export function readProtectedResource<T>(key: string): T | undefined {
     : undefined;
 }
 
+export function writeProtectedResource<T>(key: string, value: T) {
+  inFlight.get(key)?.controller.abort();
+  inFlight.delete(key);
+  cache.set(key, { revision: revision(key), value });
+}
+
 export function fetchProtectedResource<T>(
   key: string,
   load: (signal: AbortSignal) => Promise<T>,

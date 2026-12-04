@@ -11,6 +11,7 @@ import { z, ZodError } from "zod";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
+import { performance } from "node:perf_hooks";
 import {
   Store,
   now,
@@ -59,6 +60,55 @@ export type Options = {
   loginLimit?: number;
   subscriptionLimit?: number;
   webDir?: string;
+};
+export const SESSION_TOUCH_INTERVAL_MS = 60_000;
+type TimingName =
+  | "session"
+  | "session_touch"
+  | "parser"
+  | "validation"
+  | "transaction"
+  | "database";
+type RequestTimings = {
+  started: number;
+  durations: Map<TimingName, number>;
+};
+const timings = (res: Response) =>
+  res.locals.requestTimings as RequestTimings | undefined;
+const measure = <T>(res: Response, name: TimingName, fn: () => T): T => {
+  const started = performance.now();
+  try {
+    return fn();
+  } finally {
+    const requestTimings = timings(res);
+    if (requestTimings)
+      requestTimings.durations.set(
+        name,
+        (requestTimings.durations.get(name) || 0) +
+          (performance.now() - started),
+      );
+  }
+};
+const installServerTiming = (res: Response) => {
+  const originalWriteHead = res.writeHead;
+  res.writeHead = function (
+    this: Response,
+    ...args: Parameters<Response["writeHead"]>
+  ) {
+    if (!res.headersSent) {
+      const requestTimings = timings(res);
+      if (requestTimings) {
+        const values = [...requestTimings.durations].map(
+          ([name, duration]) => `${name};dur=${duration.toFixed(1)}`,
+        );
+        values.push(
+          `total;dur=${(performance.now() - requestTimings.started).toFixed(1)}`,
+        );
+        res.setHeader("Server-Timing", values.join(", "));
+      }
+    }
+    return originalWriteHead.apply(this, args);
+  } as Response["writeHead"];
 };
 export function normalizeSubscriptionBase(
   input: string,
@@ -206,7 +256,7 @@ export async function createApp(options: Options) {
   };
   app.get("/health", (_req, res) => {
     store.get("SELECT 1");
-    res.json({ name: "dx-dy", status: "ok", database: "ok", version: "0.3.9" });
+    res.json({ name: "dx-dy", status: "ok", database: "ok", version: "0.3.10" });
   });
   app.post(
     "/api/auth/login",
@@ -252,13 +302,21 @@ export async function createApp(options: Options) {
     },
   );
   app.use("/api", (req, res, next) => {
+    res.locals.requestTimings = {
+      started: performance.now(),
+      durations: new Map<TimingName, number>(),
+    } satisfies RequestTimings;
     const raw = req.cookies.psm_session;
     if (typeof raw !== "string")
       return next(new ApiError(401, "UNAUTHORIZED", "请先登录"));
-    const session = store.get(
-      "SELECT * FROM admin_sessions WHERE session_hash=? AND expires_at>?",
-      digest(raw),
-      now(),
+    const sessionHash = digest(raw);
+    const checkedAt = now();
+    const session = measure(res, "session", () =>
+      store.get(
+        "SELECT * FROM admin_sessions WHERE session_hash=? AND expires_at>?",
+        sessionHash,
+        checkedAt,
+      ),
     );
     if (!session) return next(new ApiError(401, "UNAUTHORIZED", "会话已过期"));
     res.locals.session = session;
@@ -273,11 +331,21 @@ export async function createApp(options: Options) {
       if (req.headers.origin && req.headers.origin !== options.adminBase)
         return next(new ApiError(403, "ORIGIN", "来源不允许"));
     }
-    store.run(
-      "UPDATE admin_sessions SET last_seen_at=? WHERE session_hash=?",
-      now(),
-      String(session.session_hash),
-    );
+    const lastSeenAt = Date.parse(String(session.last_seen_at));
+    if (
+      !Number.isFinite(lastSeenAt) ||
+      Date.now() - lastSeenAt >= SESSION_TOUCH_INTERVAL_MS
+    )
+      measure(res, "session_touch", () =>
+        store.run(
+          "UPDATE admin_sessions SET last_seen_at=? WHERE session_hash=? AND last_seen_at=? AND expires_at>?",
+          checkedAt,
+          sessionHash,
+          String(session.last_seen_at),
+          checkedAt,
+        ),
+      );
+    installServerTiming(res);
     next();
   });
   app.get("/api/auth/me", (_req, res) =>
@@ -305,10 +373,12 @@ export async function createApp(options: Options) {
   });
   app.get("/api/nodes", (_req, res) =>
     res.json(
-      store.nodes().map((node) => ({
-        ...node,
-        semantic_key: getNodeSemanticKey(node),
-      })),
+      measure(res, "database", () =>
+        store.nodes().map((node) => ({
+          ...node,
+          semantic_key: getNodeSemanticKey(node),
+        })),
+      ),
     ),
   );
   const nodeGroupSchema = z.object({
@@ -323,7 +393,9 @@ export async function createApp(options: Options) {
     if (available.length === 1) return available[0].id;
     return fail(400, "GROUP_REQUIRED", "请先创建并选择节点分组");
   };
-  app.get("/api/node-groups", (_req, res) => res.json(store.nodeGroups()));
+  app.get("/api/node-groups", (_req, res) =>
+    res.json(measure(res, "database", () => store.nodeGroups())),
+  );
   app.post("/api/node-groups", (req, res) => {
     const { name } = nodeGroupSchema.parse(req.body);
     if (
@@ -593,57 +665,79 @@ export async function createApp(options: Options) {
     }
   };
   app.post("/api/nodes/preview", (req, res) => {
-    const { text, group_id: requestedGroupId } = z
-      .object({
-        text: z.string().min(1).max(200000),
-        group_id: z.number().int().positive().optional(),
-      })
-      .parse(req.body);
-    const group_id = resolveNodeGroup(requestedGroupId);
+    const { text, group_id: requestedGroupId } = measure(
+      res,
+      "validation",
+      () =>
+        z
+          .object({
+            text: z.string().min(1).max(200000),
+            group_id: z.number().int().positive().optional(),
+          })
+          .parse(req.body),
+    );
+    const group_id = measure(res, "database", () =>
+      resolveNodeGroup(requestedGroupId),
+    );
     if (text.split("\n").length > 300)
       return fail(400, "LIMIT", "每批最多 300 行");
-    res.json(
-      preview(
-        text,
-        store.nodes().filter((node) => node.group_id === group_id),
-      ),
+    const existing = measure(res, "database", () =>
+      store.nodes().filter((node) => node.group_id === group_id),
     );
+    res.json(measure(res, "parser", () => preview(text, existing)));
   });
   app.post("/api/nodes/import", (req, res) => {
-    const { items, collection_ids, group_id } = z
-      .object({
-        group_id: z.number().int().positive().optional(),
-        collection_ids: z
-          .array(z.number().int().positive())
-          .max(100)
-          .default([]),
-        items: z
-          .array(
-            z.object({
-              uri: z.string().max(20000),
-              name: z.string().min(1).max(200).optional(),
-            }),
-          )
-          .min(1)
-          .max(300),
-      })
-      .parse(req.body);
-    const resolvedGroupId = resolveNodeGroup(group_id);
-    requireCollections(collection_ids);
-    const parsed = items.map((x) => {
-      const e = parseURI(x.uri);
-      if (x.name) e.normalized_config.name = x.name;
-      return e;
+    const { items, collection_ids, group_id } = measure(res, "validation", () =>
+      z
+        .object({
+          group_id: z.number().int().positive().optional(),
+          collection_ids: z
+            .array(z.number().int().positive())
+            .max(100)
+            .default([]),
+          items: z
+            .array(
+              z.object({
+                uri: z.string().max(20000),
+                name: z.string().min(1).max(200).optional(),
+              }),
+            )
+            .min(1)
+            .max(300),
+        })
+        .parse(req.body),
+    );
+    const resolvedGroupId = measure(res, "database", () => {
+      const resolved = resolveNodeGroup(group_id);
+      requireCollections(collection_ids);
+      return resolved;
     });
-    rejectNewGlobalDuplicates(parsed, resolvedGroupId);
-    const ids = store.transaction(() =>
-      parsed.map((e) => {
-        const nodeId = store.addNode(e, "", [], true, resolvedGroupId);
-        store.setCollections(nodeId, collection_ids);
-        return nodeId;
+    const parsed = measure(res, "parser", () =>
+      items.map((x) => {
+        const e = parseURI(x.uri);
+        if (x.name) e.normalized_config.name = x.name;
+        return e;
       }),
     );
-    res.status(201).json(ids.map((n) => store.findNode(n)));
+    measure(res, "database", () =>
+      rejectNewGlobalDuplicates(parsed, resolvedGroupId),
+    );
+    const ids = measure(res, "transaction", () =>
+      store.transaction(() =>
+        parsed.map((e) => {
+          const nodeId = store.addNode(e, "", [], true, resolvedGroupId);
+          store.setCollections(nodeId, collection_ids);
+          return nodeId;
+        }),
+      ),
+    );
+    const created = measure(res, "database", () =>
+      ids.map((nodeId) => {
+        const node = store.findNode(nodeId)!;
+        return { ...node, semantic_key: getNodeSemanticKey(node) };
+      }),
+    );
+    res.status(201).json(created);
   });
   app.post("/api/node-groups/:id/copy", (req, res) => {
     const groupId = id(req);
@@ -829,7 +923,9 @@ export async function createApp(options: Options) {
     const token = randomToken();
     return { hash: digest(token), cipher: encryptToken(token, key) };
   };
-  app.get("/api/subscriptions", (_req, res) => res.json(store.profiles()));
+  app.get("/api/subscriptions", (_req, res) =>
+    res.json(measure(res, "database", () => store.profiles())),
+  );
   app.post("/api/subscriptions", (req, res) => {
     const x = profileSchema.parse(req.body),
       t = tokenData();
@@ -1232,7 +1328,9 @@ export async function createApp(options: Options) {
       default_format: String(settings.default_format || "v2ray"),
     };
   };
-  app.get("/api/settings", (_req, res) => res.json(publicSettings()));
+  app.get("/api/settings", (_req, res) =>
+    res.json(measure(res, "database", publicSettings)),
+  );
   app.put("/api/settings", (req, res) => {
     const x = z
       .object({
@@ -1349,7 +1447,7 @@ export async function createApp(options: Options) {
     app.get("/source.tar.gz", (_req, res) =>
       res.download(
         path.resolve("dist/source.tar.gz"),
-        "dx-dy-0.3.9-source.tar.gz",
+        "dx-dy-0.3.10-source.tar.gz",
       ),
     );
   const web = options.webDir || path.resolve("dist/web");

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.10] - 2026-12-04
+
+- Keep validating every authenticated request while limiting persistent
+  `last_seen_at` touches to one per Session per 60-second interval; fixed
+  12-hour Session and Cookie expiration remain unchanged.
+- Use the complete authoritative node-import response to update Nodes and Node
+  Group counts without the previous full Nodes and Groups reloads.
+- Add low-overhead `Server-Timing` metrics for authenticated management APIs,
+  including Session, parser, validation, database and transaction stages where
+  they are directly measured.
+- Preserve schema 004, SQLite WAL and `synchronous=FULL`, authentication, CSRF,
+  public subscription endpoints, renderers, UI, dependencies and deployment
+  architecture.
+
 ## [0.3.9] - 2026-11-08
 
 - Deduplicate protected workspace and subscription-detail requests with a

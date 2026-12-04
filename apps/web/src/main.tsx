@@ -40,6 +40,7 @@ import {
   clearProtectedResources,
   fetchProtectedResource,
   resourceKeys,
+  writeProtectedResource,
 } from "./resourceCache";
 import "./style.css";
 type SettingsData = {
@@ -246,6 +247,30 @@ function App() {
   const refreshNodeWorkspace = () =>
     refreshResources("nodes", "groups", "profiles");
   const refreshNodesAndGroups = () => refreshResources("nodes", "groups");
+  const addImportedNodes = (created: NodeRecord[]) => {
+    setBusinessData((current) => {
+      if (!current) return current;
+      const createdIds = new Set(created.map((node) => node.id));
+      const currentIds = new Set(current.nodes.map((node) => node.id));
+      const additionsOnly = created.filter((node) => !currentIds.has(node.id));
+      const nodes = [
+        ...created.slice().sort((left, right) => right.id - left.id),
+        ...current.nodes.filter((node) => !createdIds.has(node.id)),
+      ];
+      const additions = new Map<number, number>();
+      for (const node of additionsOnly) {
+        if (node.group_id === undefined) continue;
+        additions.set(node.group_id, (additions.get(node.group_id) || 0) + 1);
+      }
+      const groups = current.groups.map((group) => ({
+        ...group,
+        node_count: group.node_count + (additions.get(group.id) || 0),
+      }));
+      writeProtectedResource(resourceKeys.nodes, nodes);
+      writeProtectedResource(resourceKeys.groups, groups);
+      return { ...current, nodes, groups };
+    });
+  };
   const refreshSubscriptions = () => refreshResources("profiles");
   const refreshSettings = () => refreshResources("settings");
   const resetAuthentication = () => {
@@ -470,7 +495,7 @@ function App() {
             单管理员 · 私有管理
           </span>
           <a href="/source.tar.gz">源码 · AGPL-3.0</a>
-          <small>dx-dy v0.3.9</small>
+          <small>dx-dy v0.3.10</small>
         </div>
       </aside>
       <main>
@@ -646,7 +671,7 @@ function App() {
         key={`${importOpen}:${activeGroupId}`}
         open={importOpen}
         onClose={() => setImportOpen(false)}
-        onSaved={refreshNodesAndGroups}
+        onSaved={addImportedNodes}
         notify={notify}
         groups={groups}
         initialGroupId={activeGroupId}
@@ -966,7 +991,7 @@ function ImportDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  onSaved: () => Promise<void>;
+  onSaved: (created: NodeRecord[]) => void;
   notify: (s: string) => void;
   groups: NodeGroup[];
   initialGroupId: number | null;
@@ -1155,16 +1180,20 @@ function ImportDialog({
               disabled={busy || !selected.size}
               onClick={() =>
                 work(async () => {
-                  await api("/nodes/import", "POST", {
-                    group_id: groupId,
-                    items: rows
-                      .filter((r) => selected.has(r.index) && r.envelope)
-                      .map((r) => ({
-                        uri: r.envelope!.original_uri,
-                        name: names[r.index],
-                      })),
-                  });
-                  await onSaved();
+                  const created = await api<NodeRecord[]>(
+                    "/nodes/import",
+                    "POST",
+                    {
+                      group_id: groupId,
+                      items: rows
+                        .filter((r) => selected.has(r.index) && r.envelope)
+                        .map((r) => ({
+                          uri: r.envelope!.original_uri,
+                          name: names[r.index],
+                        })),
+                    },
+                  );
+                  onSaved(created);
                   notify(`已导入 ${selected.size} 个节点`);
                   setText("");
                   setRows([]);
