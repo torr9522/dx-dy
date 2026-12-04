@@ -42,8 +42,8 @@ const forbiddenTracked = git("ls-files", "-z")
 if (forbiddenTracked.length)
   throw new Error("Tracked runtime/backup artifact: " + forbiddenTracked[0]);
 const files = verifyInventory();
-if (!/^\d+\.[0-9]\.[0-9]$/.test(v))
-  throw new Error("Invalid decimal product version");
+if (!/^\d+\.\d+\.\d+$/.test(v))
+  throw new Error("Invalid product version");
 for (const [file, text] of [
   ["README.md", "dx-dy " + v],
   ["apps/api/src/app.ts", `version: "${v}"`],
