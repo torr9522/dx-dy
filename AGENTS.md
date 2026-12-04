@@ -102,7 +102,8 @@ memoization without changing the framework, schema, authentication or UI.
 Version 0.3.10 throttles persistent Session touches without changing fixed
 expiration, commits authoritative node-import responses directly to protected
 workspace state and adds safe Server-Timing diagnostics to authenticated
-management APIs.
+management APIs. Existing React Router, minimatch and cross-spawn dependencies
+are updated to advisory-patched releases without adding a package.
 
 ## Git Safety And Privacy
 

@@ -10,9 +10,10 @@
 - Add low-overhead `Server-Timing` metrics for authenticated management APIs,
   including Session, parser, validation, database and transaction stages where
   they are directly measured.
+- Update existing React Router, minimatch and cross-spawn packages to patched
+  releases for newly disclosed advisories; no dependency is added.
 - Preserve schema 004, SQLite WAL and `synchronous=FULL`, authentication, CSRF,
-  public subscription endpoints, renderers, UI, dependencies and deployment
-  architecture.
+  public subscription endpoints, renderers, UI and deployment architecture.
 
 ## [0.3.9] - 2026-11-08
 
