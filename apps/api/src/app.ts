@@ -256,7 +256,12 @@ export async function createApp(options: Options) {
   };
   app.get("/health", (_req, res) => {
     store.get("SELECT 1");
-    res.json({ name: "dx-dy", status: "ok", database: "ok", version: "0.3.10" });
+    res.json({
+      name: "dx-dy",
+      status: "ok",
+      database: "ok",
+      version: "0.3.10",
+    });
   });
   app.post(
     "/api/auth/login",
