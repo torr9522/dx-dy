@@ -1,59 +1,64 @@
 # Current Baseline
 
+## Public Release Identity
+
+- Current Public Release: **v0.3.10**
+- Tag: **v0.3.10** (annotated, unsigned, immutable)
+- Tag target: `56a65b9173b7eb64a1727a558c29418be0aff7b6`
+- GitHub Release: [v0.3.10](https://github.com/torr9522/dx-dy/releases/tag/v0.3.10)
+- Previous Release: **v0.3.9**
+- Database Schema: **004**
+- Runtime Model: **native-systemd**
+- Bundled Node: **26.10.0**
+- Architectures: **linux/amd64 and linux/arm64**
+- Version 0.3.4: **SKIPPED BY USER DECISION**
+
+The tag target, package identity and public Release establish the repository
+baseline. They do not establish what is active on a production server. Verify
+the host's manager, `current` symlink, `RELEASE.json`, health response, schema
+and service status before stating that production runs this version.
+
 ## Release Boundary
 
-The immutable public baseline is v0.3.9 at commit
-`7ae3848d0da2ed3df1545f04b90b3101ca61896b`. Version 0.3.10 retains the v0.3.9
-request coordination and Caddy behavior while throttling Session persistence,
-using authoritative node-import responses for precise workspace updates and
-adding protected management API timing diagnostics. It does not change the v0.3.5
-SPA navigation, the 0.3.3 login/bootstrap false-empty fix or the database
-schema. Version 0.3.4 was skipped by explicit user decision.
-Independent Node Groups remain the sole user-visible Global Node ownership and
-organization model. Canonical Generic subscriptions retain their v0.3.0 bytes.
+Version 0.3.10 retains the v0.3.9 session-scoped cache and Caddy behavior while
+limiting persistent Session touches to one per Session per 60-second interval,
+committing authoritative node-import responses directly to protected workspace
+state and adding safe `Server-Timing` diagnostics to authenticated management
+APIs. Every authenticated request still validates the Session. Fixed 12-hour
+expiration, Cookie behavior, CSRF, logout and rotation remain unchanged.
 
-## Release Identity
-
-- Current source version: **0.3.10**
-- Previous stable: **v0.3.9**
-- Brand/manager: **dx-dy**
-- Release model: direct annotated unsigned `vX.Y.Z` tags
-- Runtime model: **native-systemd**
-- Bundled Node runtime: **26.10.0**
-- Database schema: **004**
-
-Public tags are immutable. Version 0.3.10 does not rewrite migrations 001-004,
-drop a table, or transform existing business data.
+The release does not change schema 004, SQLite WAL or `synchronous=FULL`. It
+adds no dependency. Existing React Router, minimatch and cross-spawn packages
+were updated for advisories known when v0.3.10 was released. A current
+dependency audit remains authoritative for newly disclosed issues.
 
 ## Persistence And Invariants
 
-- SQLite WAL with immutable `001_initial.sql`, `002_node_collections.sql`,
-  `003_subscription_local_nodes.sql` and `004_node_groups.sql` migrations
+- SQLite WAL with immutable migrations `001_initial.sql`,
+  `002_node_collections.sql`, `003_subscription_local_nodes.sql` and
+  `004_node_groups.sql`
 - Migration in 0.2.5: **003_subscription_local_nodes.sql**
 - Migration in 0.2.9: **004_node_groups.sql**
 - Every Global Node belongs to exactly one Node Group
-- Same-Group semantic duplicates are blocked; equivalent records in different
-  Groups are independent IDs
-- Historical Collections and memberships remain in backups and restores, but
-  the web application does not load or mutate them
-- Deprecated Collection APIs remain available for old-client compatibility
-- Subscription Local Nodes belong to one Subscription and share the ordered
+- Same-Group semantic duplicates are blocked; equal records in different
+  Groups are independent
+- Historical Collections remain in storage and compatibility APIs but are not
+  a user-visible organization model
+- **NO AUTO SUBSCRIPTION**: Collection changes never synchronize Subscriptions
+- Local Nodes belong to one Subscription and share the ordered
   `subscription_entries` sequence with Global Nodes
-- **NO AUTO SUBSCRIPTION**: historical Collection changes never synchronize a
-  Subscription
-- Canonical `/s/:token` is standard Base64 of UTF-8 LF-separated share URIs
-- Token plaintext is not stored or logged; continuity requires SQLite plus
-  `APP_MASTER_KEY`
+- Canonical `/s/:token` is standard Base64 of UTF-8 LF-separated share URIs and
+  is User-Agent independent
+- Token continuity requires both SQLite data and the matching `APP_MASTER_KEY`
 
 ## Supported Installation
 
 - Debian 12; Ubuntu 22.04 and 24.04 LTS
-- linux/amd64 and linux/arm64
-- GitHub Release artifact with bundled Node, native `dx-dy.service`, host Caddy
-  and SQLite
-- Application runs as non-login `dx-dy`, listens on `127.0.0.1`, and has no
-  Docker/GHCR runtime dependency
-- Docker 0.1.8 is a deprecated, detected migration source only
+- linux/amd64 and linux/arm64 release artifacts
+- Bundled Node runtime, native `dx-dy.service`, host Caddy and SQLite
+- Non-login `dx-dy` application user listening on localhost
+- Root-owned manager for privileged systemd and Caddy operations
+- Docker 0.1.8 is a deprecated migration source, not the current runtime
 
 ## Primary Verification
 
@@ -68,12 +73,13 @@ shellcheck -x install.sh ops/dx-dy
 pnpm release:check --full --public
 ```
 
-The full gate builds amd64/arm64 artifacts, starts the host-compatible bundled
-runtime, verifies source/archive privacy, exercises backup/restore and update
-rollback, and runs private known-identity scanning when configured.
+The full release gate also covers native amd64/arm64 artifacts, bundled-runtime
+smoke tests, backup/restore, source archive verification, Gitleaks and public
+identity checks. See [Testing and Release](TESTING_AND_RELEASE.md).
 
-## Version Boundary
+## Historical Boundary
 
-The v0.3.5, v0.3.6, v0.3.7, v0.3.8 and v0.3.9 source, tags and Releases remain
-immutable. The current development source is v0.3.10. No v0.3.10 tag or Release
-exists at this development baseline.
+Existing public tags and Releases are immutable. `v0.3.3` was an implemented
+development milestone without a public tag or Release. Version 0.3.4 was
+skipped deliberately; no compensating tag, Release or history rewrite exists.
+See [Development History](DEVELOPMENT_HISTORY.md) for evidence and unknowns.

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
-import { escape, minimatch, Minimatch } from "minimatch";
+import { escape, minimatch, Minimatch, type MinimatchOptions } from "minimatch";
 
 const require = createRequire(import.meta.url);
 const minimatchPackage = JSON.parse(
@@ -10,7 +10,7 @@ const minimatchPackage = JSON.parse(
 
 describe("minimatch security regressions", () => {
   it("resolves the patched release", () => {
-    expect(minimatchPackage.version).toBe("11.0.8");
+    expect(minimatchPackage.version).toBe("11.0.10");
   });
 
   it("escapes wildcard input as a literal pattern", () => {
@@ -57,6 +57,36 @@ describe("minimatch security regressions", () => {
         }),
       ),
     ).toEqual([true, true, true]);
+  });
+
+  it("keeps option-specific matchers isolated from default matching", () => {
+    const pattern = "security-cache-isolation-*.txt";
+    const upperPath = "SECURITY-CACHE-ISOLATION-FILE.TXT";
+
+    expect(minimatch(upperPath, pattern, { nocase: true })).toBe(true);
+    expect(minimatch(upperPath, pattern)).toBe(false);
+    expect(minimatch(upperPath, pattern, { nocase: false })).toBe(false);
+    expect(minimatch(upperPath, pattern, { nocase: true })).toBe(true);
+  });
+
+  it("rejects __proto__ option cache poisoning between callers", () => {
+    const pattern = "security-proto-cache-*.txt";
+    const upperPath = "SECURITY-PROTO-CACHE-FILE.TXT";
+    const untouchedPattern = "security-proto-control-*.txt";
+    const maliciousOptions = JSON.parse(
+      '{"__proto__":{"nocase":true}}',
+    ) as Record<string, unknown>;
+
+    expect(Object.hasOwn(maliciousOptions, "__proto__")).toBe(true);
+    expect(Object.getPrototypeOf(maliciousOptions)).toBe(Object.prototype);
+    expect(
+      minimatch(upperPath, pattern, maliciousOptions as MinimatchOptions),
+    ).toBe(false);
+    expect(minimatch(upperPath, pattern)).toBe(false);
+    expect(minimatch("SECURITY-PROTO-CONTROL-FILE.TXT", untouchedPattern)).toBe(
+      false,
+    );
+    expect(Object.prototype).not.toHaveProperty("nocase");
   });
 
   it("matches the file patterns used by the lint toolchain", () => {

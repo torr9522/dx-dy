@@ -1,30 +1,33 @@
 # dx-dy Project Knowledge Index
 
-New developers and coding agents should read the repository in this order:
+For a new developer or AI with no prior context, read:
 
-1. [Agent Development Guide](../AGENTS.md)
-2. [Current Baseline](CURRENT_BASELINE.md)
-3. [Architecture](ARCHITECTURE.md)
-4. [Capability Tree](CAPABILITY_TREE.md)
-5. [Development Process](DEVELOPMENT_PROCESS.md)
-6. [Testing and Release](TESTING_AND_RELEASE.md)
+1. [Agent Development Guide](../AGENTS.md) - non-negotiable product, privacy and release rules
+2. [AI Handoff](AI_HANDOFF.md) - executable no-context starting procedure
+3. this index
+4. [Current Baseline](CURRENT_BASELINE.md) - the one current public identity
+5. [Architecture](ARCHITECTURE.md) - runtime, layers and data model
+6. [Capability Tree](CAPABILITY_TREE.md) - feature-to-source/test map
+7. [Development History](DEVELOPMENT_HISTORY.md) - version evolution and evidence
+8. [Incidents and Lessons](INCIDENTS_AND_LESSONS.md) - failures, causes and regression rules
+9. [Design Decisions](DESIGN_DECISIONS.md) - accepted long-term boundaries
+10. [Development Process](DEVELOPMENT_PROCESS.md) - change workflow
+11. [Testing and Release](TESTING_AND_RELEASE.md) - gates and publication policy
 
-Reference documents:
+## Reference Documents
 
-- [Development History](DEVELOPMENT_HISTORY.md) - durable version milestones
-- [Design Decisions](DESIGN_DECISIONS.md) - accepted boundaries and tradeoffs
-- [Protocol Compatibility](PROTOCOL_COMPATIBILITY.md) - parser/renderer contract
-- [Subscription Format Research](SUBSCRIPTION_FORMAT.md) - external evidence
-- [Clash Meta / Mihomo Audit](research/v0.3.1/CLASH_META_MIHOMO_AUDIT.md) -
-  upstream identity, UA and parser evidence
-- [Database and Migration](DATABASE_AND_MIGRATION.md) - schema and safety model
-- [Backup and Recovery](BACKUP_AND_RECOVERY.md) - portable/full backups
-- [Installation and Operations](INSTALLATION_AND_OPERATIONS.md) - installer and
-  `dx-dy` manager
-- [Security Model](SECURITY_MODEL.md) - threats, secrets and trust boundaries
-- [Known Limitations](KNOWN_LIMITATIONS.md) - deliberate current constraints
-- [Release Process](RELEASE_PROCESS.md) and
-  [Release Checklist](RELEASE_CHECKLIST.md) - executable release policy
+- [Protocol Compatibility](PROTOCOL_COMPATIBILITY.md) defines the parser and renderer contract.
+- [Subscription Format Research](SUBSCRIPTION_FORMAT.md) records external format evidence.
+- [Clash Meta / Mihomo Audit](research/v0.3.1/CLASH_META_MIHOMO_AUDIT.md) records upstream UA and parser evidence.
+- [Database and Migration](DATABASE_AND_MIGRATION.md) defines schema and migration safety.
+- [Backup and Recovery](BACKUP_AND_RECOVERY.md) defines portable and Full Migration backups.
+- [Installation and Operations](INSTALLATION_AND_OPERATIONS.md) covers installer and manager behavior.
+- [Security Model](SECURITY_MODEL.md) defines threats, secrets and trust boundaries.
+- [Known Limitations](KNOWN_LIMITATIONS.md) records deliberate constraints.
+- [Release Process](RELEASE_PROCESS.md) and [Release Checklist](RELEASE_CHECKLIST.md) define executable release policy.
 
-The documents describe tracked code. Planned behavior is explicitly marked as
-not implemented and must not be treated as a product promise.
+Document responsibilities do not overlap: `CHANGELOG.md` is a concise release
+summary; Current Baseline is the current identity; Development History explains
+evolution; Incidents records failures and prevention; Design Decisions records
+durable boundaries; AI Handoff tells a new agent where to begin. Planned
+behavior must be marked as unimplemented and is not a product promise.
