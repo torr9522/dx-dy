@@ -1,160 +1,298 @@
 # Development History
 
-This is an engineering milestone record derived from the sanitized Git history
-and CHANGELOG. It intentionally excludes private conversations, deployment
-identities and pre-public commit mappings.
+This record is derived from the sanitized Git graph, annotated tag objects,
+GitHub Releases, `CHANGELOG.md`, source, tests and linked research. A tag proves
+a source identity; a Release proves publication; neither proves staging or
+production deployment. Unless public evidence is linked, those phases are
+`UNKNOWN` and must not be promoted to `PASS`.
 
-## 0.2.5 - Subscription UX And Local Nodes
+## Version And Release Evidence
 
-- Added Subscription-owned Local Nodes and a unified Global/Local ordered entry model through migration 003.
-- Separated selector drafts from persisted membership and moved selection/import into secondary Subscription pages.
-- Replaced Subscription cards with a compact responsive row list and real enabled switches.
-- Added a separately labeled Shadowrocket named-subscription QR without changing Generic QR or copied URLs.
-- Added per-row and atomic filtered batch deletion to the Node Library with referenced-node protection, plus persisted enabled switches and tablet-safe actions.
-- Added cross-search saved-node selection, draft-only single/batch removal, transactional mixed Global/Local commits and a sticky save/discard action for long lists.
-- Fixed successful Global selection and Local single-link import to return directly to the refreshed persisted-node list.
-- Published the complete candidate hardening line as the immutable `v0.2.5` baseline after clean multi-architecture, migration, recovery and browser gates.
+Dates are annotated tag dates, which match the public Release date where one
+exists. Targets are peeled commit IDs. `Published` means a GitHub Release exists;
+`tag only` means no GitHub Release was found.
 
-## 0.1.0 - Core Manager
+| Version     | Date       | Tag target or implementation commit         | Main change                          | Schema | Public status                         |
+| ----------- | ---------- | ------------------------------------------- | ------------------------------------ | ------ | ------------------------------------- |
+| v0.1.0-rc.1 | 2026-10-08 | `3e552f09a617e035457e7c2d073f8c8ad1de0de9`  | Core manager                         | 001    | Annotated tag only                    |
+| v0.1.0-rc.2 | 2026-10-08 | `f726a0c182d21168f05e7bd98d421bc0326c77d6`  | Base64 URI output                    | 001    | Annotated tag only                    |
+| v0.1.0-rc.3 | 2026-10-08 | `48375c7983d6191349d92e93ae616cb5db560dd9`  | Source/release hygiene               | 001    | Annotated tag only                    |
+| v0.1.1-rc.1 | 2026-10-08 | `1a319cc18057f02d4fa6c1ebe9202544b69c938f`  | Universal subscription               | 001    | Annotated tag only                    |
+| v0.1.2-rc.1 | 2026-10-08 | `d6426c6743b86b9999c4dafdd01e7abba4405c22`  | Subscription quick actions           | 001    | Annotated tag only                    |
+| v0.1.3-rc.1 | 2026-10-08 | `58d3db0399852db13e00acded302b565320ec7f3c` | Subscription card UX                 | 001    | Annotated tag only                    |
+| v0.1.4-rc.1 | 2026-10-08 | `63c5f8fe472cfdc0b44082f4f3f7cf366f8724b9`  | Collections, backup, domains         | 002    | Annotated tag only                    |
+| v0.1.5-rc.1 | 2026-10-08 | `e66804b7161b50bd91db7bc9732007f3caa057c3`  | Collection UX                        | 002    | Annotated tag only                    |
+| v0.1.6-rc.1 | 2026-10-08 | `a0555779a74362940a8c84c31869ea255e7b4d03`  | Selection UX                         | 002    | Annotated tag only                    |
+| v0.1.7-rc.1 | 2026-10-08 | `7cfa6530e811efa0e8195793dce9ca9fc8105278`  | Semantic duplicate protection        | 002    | Annotated tag only                    |
+| v0.1.8      | 2026-10-08 | `abcf9636bdfd5ec083158472810bf5d478fafe08`  | First public release foundation      | 002    | Published                             |
+| v0.1.9      | 2026-10-09 | `56d853da2ab48b87164bd3ce04e6505cb6f30dde`  | Native deployment                    | 002    | Published                             |
+| v0.2.0      | 2026-10-09 | `19057f450890e33f38855fe9ecfc5beb9626b166`  | Release hygiene                      | 002    | Tag; Release workflow failed          |
+| v0.2.1      | 2026-10-09 | `159cc717eb269a588a937a63bee4bc0452a2d550`  | Tag provenance fix                   | 002    | Published                             |
+| v0.2.2      | 2026-10-09 | `aa27c092f7df45cf08e63b684bfaadcdd0c77e4c`  | Fresh-host hardening                 | 002    | Published                             |
+| v0.2.3      | 2026-10-09 | `1b36843ea2b2fb843e7d1443a48d4fb9b5c0f831`  | Recovery hardening                   | 002    | Published                             |
+| v0.2.4      | 2026-10-09 | `910f01b44c29778a4d4fa82c4e2fb0fbd5c391f2`  | VMess credential compatibility       | 002    | Published                             |
+| v0.2.5      | 2026-10-10 | `d0c24603c43bba7acb61394586ac36b05cf17a38`  | Local Nodes and Subscription UX      | 003    | Published                             |
+| v0.2.6      | 2026-10-10 | `b17adae3575de06eda775007c0d8ca30a3060282`  | Namespace-scoped semantic duplicates | 003    | Published                             |
+| v0.2.7      | 2026-10-10 | `d4fcc8d977d9f1419355a35d170a88b3d02c7a43`  | Subscription list UX                 | 003    | Published                             |
+| v0.2.8      | 2026-10-16 | `2be305bce78186c2346f845b5c64c3694f06bf7b`  | Atomic Global Node deletion          | 003    | Published                             |
+| v0.2.9      | 2026-10-22 | `e6e627d75eaf5c04d1599048af746005e8be0f93`  | Node Groups and client views         | 004    | Published                             |
+| v0.3.0      | 2026-10-22 | `feb88bd2b52c6d1dfe5ba99de1a9cfa9c849960e`  | Remove visible Collections UI        | 004    | Published                             |
+| v0.3.1      | 2026-10-26 | `8fd7c7b48205ff8e4ea8c5905bc495089d9b0f8c`  | Clash Meta / Mihomo                  | 004    | Published                             |
+| v0.3.2      | 2026-10-26 | `4ca4af241f00bd463e51ad1371b54f45b5bb3dd7`  | Dual-domain Caddy reconciliation     | 004    | Published                             |
+| v0.3.3      | 2026-10-26 | `7827f1eb1218d7e72c84d1c8588bb0ce9e132031`  | Atomic authenticated bootstrap       | 004    | Development milestone; no tag/Release |
+| v0.3.4      | N/A        | N/A                                         | **SKIPPED BY USER DECISION**         | 004    | No tag/Release                        |
+| v0.3.5      | 2026-10-27 | `f1fb02161a35030af5283579073a4ef349b13a7e`  | React Router and deep links          | 004    | Published                             |
+| v0.3.6      | 2026-11-03 | `05a8cc83f824c05035a93640d584382b3c21f917`  | Light blue theme and advisories      | 004    | Published                             |
+| v0.3.7      | 2026-11-03 | `5ed5558602b0dced96928075f8159bf22424a905`  | Caddy main-config discovery          | 004    | Published                             |
+| v0.3.8      | 2026-11-03 | `f8906bd10c410cf5c814bd4634c3b82793e30b5f`  | Caddy preservation and rollback      | 004    | Published                             |
+| v0.3.9      | 2026-11-08 | `7ae3848d0da2ed3df1545f04b90b3101ca61896b`  | Session-scoped request cache         | 004    | Published                             |
+| v0.3.10     | 2026-12-04 | `56a65b9173b7eb64a1727a558c29418be0aff7b6`  | Session and Node Import optimization | 004    | Published, latest                     |
 
-Established the pinned Sub-Store adapter, lossless Node envelope, secure
-single-admin Node Library and ordered Subscription profiles. RC2 standardized
-the Shadowrocket/V2Ray subscription as Base64 URI lines; RC3 added deterministic
-source archives, secret scanning and release hygiene. Public history:
-`v0.1.0-rc.1`, `v0.1.0-rc.2`, `v0.1.0-rc.3`.
+For every row, staging and production status are `UNKNOWN` unless established
+by a separate, current operational audit. GitHub Actions do not deploy servers.
 
-## 0.1.1 - Universal Subscription
+## Lifecycle Evidence Ledger
 
-Made one canonical Universal Base64 body independent of User-Agent and kept
-legacy aliases byte-identical. Raw became admin-only debugging. Mature-source
-compatibility evidence was recorded rather than adding speculative client
-branches. Tag: `v0.1.1-rc.1`.
+`V` means verifiable from the current public Git graph/tag; `PASS`/`FAIL` is
+linked workflow evidence; `U` means `UNKNOWN`; `N/A` means the phase did not
+exist. “Push” only proves that the commit/tag is public now, not when an
+environment was deployed. “Freeze” means a separately evidenced final
+operational freeze, so immutable tags alone do not turn it into PASS.
 
-## 0.1.2 - Subscription Quick Actions
+| Version     | Development | Candidate | Local gate | Staging | Push | Master CI                                                          | Tag CI                                                             | Release                                                                 | Production | Freeze |
+| ----------- | ----------- | --------- | ---------- | ------- | ---- | ------------------------------------------------------------------ | ------------------------------------------------------------------ | ----------------------------------------------------------------------- | ---------- | ------ |
+| v0.1.0-rc.1 | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Tag only                                                                | U          | U      |
+| v0.1.0-rc.2 | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Tag only                                                                | U          | U      |
+| v0.1.0-rc.3 | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Tag only                                                                | U          | U      |
+| v0.1.1-rc.1 | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Tag only                                                                | U          | U      |
+| v0.1.2-rc.1 | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Tag only                                                                | U          | U      |
+| v0.1.3-rc.1 | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Tag only                                                                | U          | U      |
+| v0.1.4-rc.1 | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Tag only                                                                | U          | U      |
+| v0.1.5-rc.1 | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Tag only                                                                | U          | U      |
+| v0.1.6-rc.1 | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Tag only                                                                | U          | U      |
+| v0.1.7-rc.1 | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Tag only                                                                | U          | U      |
+| v0.1.8      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.1.9      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.2.0      | V           | U         | U          | U       | V    | U                                                                  | FAIL                                                               | Not published                                                           | U          | U      |
+| v0.2.1      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.2.2      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.2.3      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.2.4      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.2.5      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.2.6      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.2.7      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.2.8      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.2.9      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.3.0      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.3.1      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.3.2      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.3.3      | V           | U         | U          | U       | V    | U                                                                  | N/A                                                                | None                                                                    | U          | U      |
+| v0.3.4      | N/A         | N/A       | N/A        | N/A     | N/A  | N/A                                                                | N/A                                                                | Skipped                                                                 | N/A        | N/A    |
+| v0.3.5      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.3.6      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.3.7      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.3.8      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.3.9      | V           | U         | U          | U       | V    | U                                                                  | U                                                                  | Published                                                               | U          | U      |
+| v0.3.10     | V           | U         | U          | U       | V    | [PASS](https://github.com/torr9522/dx-dy/actions/runs/47283072682) | [PASS](https://github.com/torr9522/dx-dy/actions/runs/47283354689) | [Published](https://github.com/torr9522/dx-dy/actions/runs/47283354725) | U          | U      |
 
-Added reusable copy, preview and QR actions to Subscription cards, including
-empty profiles, with responsive and accessible Playwright coverage. Tag:
-`v0.1.2-rc.1`.
+## v0.1.0 Through v0.2.5
 
-## 0.1.3 - Subscription Card UX
+The early line established the pinned Sub-Store adapter, lossless Node envelope,
+single-admin library and ordered subscriptions. v0.1.1 made canonical Base64
+output User-Agent independent; v0.1.2-v0.1.3 added quick actions and explicit
+profile deletion. v0.1.4 introduced schema 002 Collections, WAL-safe portable
+backup, encrypted Full Migration and dual-domain isolation. v0.1.5-v0.1.7 added
+Collection/selection UX and semantic duplicate defenses while retaining **NO
+AUTO SUBSCRIPTION**.
 
-Refined cards around copy, QR and explicit profile deletion. Deletion revokes
-the profile Token and pivot rows but preserves global Nodes. Tag:
-`v0.1.3-rc.1`.
+v0.1.8 created the public dx-dy identity and release gates. v0.1.9 replaced the
+end-user container runtime with architecture-specific native releases, bundled
+Node, systemd and host Caddy. v0.2.0 hardened installer/tag provenance but its
+tag workflow failed because the Actions checkout's tag ref was altered by a
+broad tag fetch; v0.2.1 fixed this with a narrow no-tags master fetch and remote
+annotated-tag verification. v0.2.2-v0.2.4 hardened minimal-host installation,
+uninstall/reinstall recovery, permissions and VMess credential compatibility.
 
-## 0.1.4 - Portability And Domains
+v0.2.5 added schema 003, Subscription-owned Local Nodes and one ordered stream
+of Global/Local entries. Selection remained a draft until one transactional
+save. Portable and Full Migration backups preserve Local Nodes, ordering and
+Token continuity. See `CHANGELOG.md` for the complete release-level summaries.
 
-Added Node Collections, portable WAL-safe SQLite backups, encrypted Full
-Migration, forward migration safety and dual-domain route isolation. Collections
-were deliberately management-only. Tags/commits culminate in `v0.1.4-rc.1`.
+## v0.2.6 - Semantic Duplicate Namespaces
 
-## 0.1.5 - Collection UX
+Commits [`5e23218`](https://github.com/torr9522/dx-dy/commit/5e23218) and
+[`51f8792`](https://github.com/torr9522/dx-dy/commit/51f8792) scoped connection
+semantic identity to ownership namespaces. Global/Global duplicates remain
+blocked in the Global Library; Local/Local duplicates remain blocked within one
+Subscription. Equal Local Nodes in different Subscriptions are independent, and
+an equal Global and Local entry may coexist and render in saved order. Names
+and database IDs never define connection equality. The final release target is
+[`b17adae`](https://github.com/torr9522/dx-dy/commit/b17adae3575de06eda775007c0d8ca30a3060282).
 
-Added searchable bulk membership management and cross-source Subscription
-selection while preserving the no-auto-subscription boundary. Tag:
-`v0.1.5-rc.1`.
+## v0.2.7 - Subscription List UX
 
-## 0.1.6 - Selection UX
+Commit [`e35bbfa`](https://github.com/torr9522/dx-dy/commit/e35bbfa) changed the
+index to a compact aligned desktop list with contained tablet and mobile
+actions. APIs, persistence, rendering and backup formats did not change. Final
+target: [`d4fcc8d`](https://github.com/torr9522/dx-dy/commit/d4fcc8d977d9f1419355a35d170a88b3d02c7a43).
 
-Introduced a shared Set-based selection engine: tri-state filtered selection,
-selected review, row interaction, Shift ranges and disabled-node skipping across
-desktop and mobile. Tag: `v0.1.6-rc.1`.
+## v0.2.8 - Atomic Global Node Deletion
 
-## 0.1.7 - Semantic Duplicate Protection
+Commit [`7553136`](https://github.com/torr9522/dx-dy/commit/7553136) made Global
+Node deletion detach Subscription and Collection relationships atomically,
+normalize remaining order, and preserve Subscription identities, Tokens, Local
+Nodes and unrelated records. UI impact preview is advisory; the transaction
+recomputes actual impact. Final target:
+[`2be305b`](https://github.com/torr9522/dx-dy/commit/2be305bce78186c2346f845b5c64c3694f06bf7b).
 
-Added two layers of Subscription protection: duplicate-aware selection/save and
-final output deduplication. Identity is derived from current rendered connection
-semantics, not Node name/ID; Library and Collection duplicates remain allowed.
-Tag: `v0.1.7-rc.1`.
+## v0.2.9 - Node Groups, Schema 004 And Client Views
 
-## 0.1.8 - First Public Release Foundation
+Commit [`82f2017`](https://github.com/torr9522/dx-dy/commit/82f2017) introduced
+required Node Group ownership, independent equal nodes across Groups,
+cross-Group copy and multi-Group Subscription selection. Migration 004 moves
+existing Global Nodes into a compatibility Group without modifying historical
+Collections. Group deletion is one transaction that removes owned Global Nodes,
+detaches relationships and normalizes remaining order while preserving other
+Groups, Local Nodes, Tokens and Subscription identities.
 
-Renamed the public product to dx-dy without changing business schema or routes.
-Added the Docker/Caddy installer, root SSH manager, application-owned admin
-recovery, domain/backup/restore/update/doctor workflows, public CI, multi-arch
-GHCR Release automation and public privacy gates. Before first publication, the
-complete Git history was sanitized while retaining functional commits and every
-annotated historical tag. Releases use direct `vX.Y.Z` tags from this version.
+Smart `/smart/:token` and explicit `/client/:profile/:token` views use shared
+renderer families; Legacy `/s/:token` remains unchanged and User-Agent
+independent. Migration inventory, atomic delete, old-schema recovery, manager
+bootstrap and rollback fingerprints are evidenced by commits `093bda9`,
+`0519241`, `5804c84`, `073a8d8` and `11d9205`. The final target is
+[`e6e627d`](https://github.com/torr9522/dx-dy/commit/e6e627d75eaf5c04d1599048af746005e8be0f93).
 
-## 0.1.9 - Native Deployment Era
+## v0.3.0 - Collections Leave The UI
 
-Replaced the end-user Docker/Compose/GHCR runtime with architecture-specific
-GitHub Release artifacts containing Node 26.10.0 and production dependencies.
-Added a hardened systemd service, dedicated account, localhost-only listener,
-host Caddy integration, atomic version-directory updates and database/link
-rollback. The guarded 0.1.8 migration path creates portable and encrypted
-backups and retains the legacy stack. Business schema and output are unchanged.
+[`feb88bd`](https://github.com/torr9522/dx-dy/commit/feb88bd2b52c6d1dfe5ba99de1a9cfa9c849960e)
+removed user-visible Legacy Collections from the current web application.
+Tables, data, deprecated compatibility APIs, backups and rollback compatibility
+remain. No Collection is converted to a Group, no membership is copied and no
+Subscription is changed: **NO AUTO SUBSCRIPTION**.
 
-## 0.2.0 - Release Hygiene
+## v0.3.1 - Clash Meta / Mihomo
 
-Made installer help and version queries exit before every privileged or
-state-changing preflight step, with non-root and command-sentinel regression
-coverage. Replaced branch-name assumptions in CI with event/ref-aware policy:
-master pushes and pull requests are validated from their GitHub context, while
-direct version tags are validated in detached HEAD and must target the current
-`origin/master` commit. The public single-file installer now obtains its manager
-from the GitHub Release manifest, verifies its SHA-256 and shell syntax, and
-installs it atomically without a source checkout. Runtime architecture, schema,
-backup formats and business behavior are unchanged.
+[`896e7b5`](https://github.com/torr9522/dx-dy/commit/896e7b5) maps the exact
+source-evidenced `clash.meta` User-Agent to a dedicated `clash-meta` profile that
+reuses the shared Mihomo renderer. It does not add a second YAML implementation.
+Explicit `/client/clash-meta/:token` is supported while Legacy `/s/:token`
+remains UA independent. Official Mihomo v1.19.33 validated supported fixtures.
+Shadowsocks plugin extras and Hysteria2 bandwidth extras remain documented
+lossy boundaries. Evidence:
+[Clash Meta / Mihomo Audit](research/v0.3.1/CLASH_META_MIHOMO_AUDIT.md). Final
+target: [`8fd7c7b`](https://github.com/torr9522/dx-dy/commit/8fd7c7b48205ff8e4ea8c5905bc495089d9b0f8c).
 
-The public `v0.2.0` tag remains immutable. Its tag CI and Release workflow
-failed because provenance validation fetched all remote tags into an Actions
-checkout whose local tag ref was already peeled to the release commit.
+## v0.3.2 - Dual-domain Caddy Reconciliation
 
-## 0.2.1 - Tag Workflow Provenance Fix
+[`4ca4af2`](https://github.com/torr9522/dx-dy/commit/4ca4af241f00bd463e51ad1371b54f45b5bb3dd7)
+fixed upgrades where the new Runtime was active but `/smart` and `/client`
+remained 404 because the old subscription-host allowlist survived. The Manager
+now renders the dx-dy-owned fragment from persisted domains, validates the full
+configuration, replaces atomically, reloads gracefully, verifies both hosts and
+rolls back fragment/runtime/database together. Unrelated Caddy content is never
+rewritten.
 
-Changed tag provenance validation to fetch only `origin/master` with tag
-following disabled. The validator reads the public annotated tag object and
-peeled target through `git ls-remote`, preserves the checked-out local tag ref,
-and retains the strict requirement that the release target equal current
-`origin/master`. Runtime architecture, schema, installation and business
-behavior are unchanged.
+## v0.3.3 - Atomic Authenticated Bootstrap
 
-## 0.2.2 - Fresh Host Hardening
+[`7827f1e`](https://github.com/torr9522/dx-dy/commit/7827f1eb1218d7e72c84d1c8588bb0ce9e132031)
+fixed a false-empty first login. A login 200 previously mounted the protected
+Shell before business resources loaded, so default arrays looked like real
+zeroes and failed requests could leave an authenticated shell. The state model
+became `BOOTSTRAPPING -> UNAUTHENTICATED -> LOADING_DATA -> READY / ERROR`.
+After login, `/auth/me` and all required business resources must succeed before
+one atomic commit. Authentication generation prevents aborted or stale work
+from committing; 401 exits the Shell, while bounded network retry and manual
+retry handle recoverable failures. Playwright covers 50 fresh logins and 20
+logout/login cycles with zero false-empty observations. This milestone was not
+tagged or published separately.
 
-Real-world acceptance began from a minimal Debian 12 host with no curl, Node,
-Caddy, Docker or Git. It exposed that the short process-substitution command
-could not bootstrap without curl and that the bundled Node 26.10.0 runtime
-requires `libatomic.so.1` on that host. The documented primary command now uses
-base-system Bash and apt to install curl/CA certificates when required, and the
-installer includes `libatomic1` in its host dependencies.
+## v0.3.4 - Skipped
 
-The installer now launches the bundled Node runtime and imports the production
-Argon2 dependency before writing authoritative installation state. An unusable
-artifact therefore fails before manager, configuration, systemd or release
-installation. Destructive acceptance also found and fixed a dangling Caddy
-import after uninstall: both uninstall modes now remove only the exact dx-dy
-import line while retaining unrelated Caddy configuration. Schema, backup
-formats and business behavior are unchanged. Native administrator, database and
-domain CLIs also run from the installed app directory, matching systemd and
-making migration discovery independent of the invoking shell directory.
-Normal uninstall followed by reinstall is now an explicit retained-data mode:
-the installer requires the program/manager/unit to be absent and the protected
-config/environment/database to be present, then reuses domains, credentials and
-the existing master key. Ambiguous partial installations remain rejected.
-The Caddy import is appended without an extra separator line, so repeated
-uninstall/reinstall cycles restore a previously formatted Caddyfile byte-for-byte
-instead of accumulating whitespace and formatter warnings.
-Fresh installation now obtains Caddy from the supported distribution repository;
-it no longer adds the external Cloudsmith repository whose availability blocked
-dependency bootstrap during acceptance.
+**SKIPPED BY USER DECISION.** There is no source release, tag, Release or
+compensating history object for this number.
 
-## 0.2.3 - Final Fresh Recovery Hardening
+## v0.3.5 - React Router And Deep Links
 
-Final public acceptance on a reimaged Debian 12 host exercised installation,
-browser-only data creation, backup/restore, reboot, retained-data reinstall and
-Full Purge. The manager now renders inactive service state once and restores
-ownership for the complete application data directory after restore. This keeps
-a root-run Full Migration restore from leaving its internal safety snapshots
-inaccessible to the unprivileged service account during a later portable restore.
-Schema and backup formats are unchanged.
+[`1ec5d88`](https://github.com/torr9522/dx-dy/commit/1ec5d88) introduced
+`BrowserRouter`, `Routes`, `NavLink` and `useNavigate` with stable resource IDs.
+The URL, not component state, identifies Dashboard, Node Library, Groups,
+Subscriptions and Settings. Refresh, Back/Forward, new tabs and login return-to
+preserve navigation; logout restores authentication protection. Subscription
+Tokens never enter admin URLs. Final target:
+[`f1fb021`](https://github.com/torr9522/dx-dy/commit/f1fb02161a35030af5283579073a4ef349b13a7e).
 
-## 0.2.4 - VMess Credential Compatibility
+## v0.3.6 - Light Blue Theme And Security Updates
 
-Scoped VMess credential validation to the ecosystem's lossless, hyphenated
-8-4-4-4-12 hexadecimal representation instead of applying the RFC UUID
-version/variant validator shared by VLESS and TUIC. Import preview now returns a
-stable field-level error for malformed VMess credentials without echoing the
-credential. Parser, renderer, semantic identity, portable backup and Full
-Migration regressions verify value preservation. No database migration or
-backup format change was introduced.
+[`d51bafa`](https://github.com/torr9522/dx-dy/commit/d51bafa) replaced the green
+palette with light blue tokens while preserving layout, typography, routing and
+business logic across Light, Dark and System modes. Separate advisory fixes
+updated qs to 6.16.1 (`dc4757d`) and minimatch to 11.0.1 (`05a8cc8`). Those
+dependency fixes are not theme features. The final target followed the complete
+formal gate and is
+[`05a8cc8`](https://github.com/torr9522/dx-dy/commit/05a8cc83f824c05035a93640d584382b3c21f917).
+
+## v0.3.7 - Caddy Main Configuration Discovery
+
+[`5ed5558`](https://github.com/torr9522/dx-dy/commit/5ed5558602b0dced96928075f8159bf22424a905)
+separated the running Caddy main configuration from the dx-dy fragment. The
+Manager reads systemd `MainPID`, parses `/proc/<pid>/cmdline`, and preserves the
+actual `--config`, `--adapter` and executable. Ambiguous discovery fails closed
+before mutation; a custom fragment path is never treated as the main
+Caddyfile. Evidence:
+[Caddy Config Discovery](research/v0.3.7/CADDY_CONFIG_DISCOVERY.md).
+
+## v0.3.8 - Caddy Hotfix And Rollback Order
+
+[`f8906bd`](https://github.com/torr9522/dx-dy/commit/f8906bd10c410cf5c814bd4634c3b82793e30b5f)
+stopped canonical templates from overwriting compatible custom TLS policy,
+including global `auto_https off` environments. Compatible customized fragments
+are preserved byte-for-byte and Caddy is not reloaded unnecessarily. Rollback
+now restores and reloads the old fragment, starts the old Runtime, then performs
+internal/public health checks; the previous order checked a deliberately stopped
+application. Failure-injection coverage protects the sequence. Evidence:
+[Caddy Reconcile and Rollback](research/v0.3.8/CADDY_RECONCILE_ROLLBACK.md).
+
+## v0.3.9 - Session-scoped Resource Coordination
+
+[`bb6e749`](https://github.com/torr9522/dx-dy/commit/bb6e749) added an in-memory
+cache, shared in-flight promises, `AbortController`, query keys, revisions and
+stale-response protection. A Session generation scopes every protected result;
+logout, 401 or Session replacement aborts and clears old work. Successful
+mutations precisely update or invalidate affected resources so speed never
+trades away consistency. Admin data is not persisted in localStorage,
+sessionStorage or IndexedDB. Focused memoization reduces React derivations.
+TanStack Query, SWR and Redux were not introduced because the bounded shared
+resource layer met the measured need without another state framework. Release
+identity and final parallel deep-link loading are in `7c86e1a` and `7ae3848`.
+
+## v0.3.10 - Session And Node Import Optimization
+
+The exact release chain is
+[`c78774f`](https://github.com/torr9522/dx-dy/commit/c78774f468096414c49e1bce330256dbbcbd187f),
+[`2c80387`](https://github.com/torr9522/dx-dy/commit/2c803872a9fbf91ffbcf04a1279448f3f48ac464),
+[`8563619`](https://github.com/torr9522/dx-dy/commit/856361918ddc53d64338882a3c75dbdba2339001)
+and final target
+[`56a65b9`](https://github.com/torr9522/dx-dy/commit/56a65b9173b7eb64a1727a558c29418be0aff7b6).
+
+Every authenticated request still reads and validates its Session, fixed
+`expires_at` and 12-hour Cookie boundary. Only persistent `last_seen_at` touches
+are limited to a 60-second interval, with a compare-and-update guard that merges
+concurrent touches per Session and keeps different Sessions independent.
+
+Successful single-link import returns the complete authoritative Node. The UI
+commits it directly with the new Group count and does not issue unconditional
+`GET /nodes` or `GET /node-groups`; failed mutations do not modify cache, and
+revision/session guards reject stale responses. Authenticated management APIs
+emit only genuinely measured, safe `Server-Timing` stages; public subscriptions,
+401 and 403 responses do not expose internal timing.
+
+Schema 004, SQLite WAL, `synchronous=FULL`, business behavior and deployment
+architecture remain unchanged, and no dependency was added. React Router,
+minimatch and cross-spawn received updates for advisories known at release time.
+A sanitized production acceptance observation found low parser/database medians
+but severe intermittent storage-tail latency; the overall performance conclusion
+is **INCONCLUSIVE**, not a claim that all performance issues are resolved. See
+[Incidents and Lessons](INCIDENTS_AND_LESSONS.md#11-production-performance-diagnosis-boundary-v0310).
+
+Public evidence confirms successful v0.3.10 master CI, tag CI and Release
+workflow. It does not establish any current production host identity.

@@ -1,8 +1,21 @@
 # dx-dy Agent Development Guide
 
-Read this file first, then [docs/README.md](docs/README.md) and
-[docs/CURRENT_BASELINE.md](docs/CURRENT_BASELINE.md). This is a public engineering
-guide, not a record of private conversations or deployment data.
+Read the maintained knowledge base in this order:
+
+1. this file;
+2. [AI Handoff](docs/AI_HANDOFF.md);
+3. [Documentation Index](docs/README.md);
+4. [Current Baseline](docs/CURRENT_BASELINE.md);
+5. [Architecture](docs/ARCHITECTURE.md);
+6. [Capability Tree](docs/CAPABILITY_TREE.md);
+7. [Development History](docs/DEVELOPMENT_HISTORY.md);
+8. [Incidents and Lessons](docs/INCIDENTS_AND_LESSONS.md);
+9. [Design Decisions](docs/DESIGN_DECISIONS.md);
+10. [Development Process](docs/DEVELOPMENT_PROCESS.md); and
+11. [Testing and Release](docs/TESTING_AND_RELEASE.md).
+
+This is a public engineering guide, not a record of private conversations or
+deployment data.
 
 ## Project Identity
 
@@ -70,10 +83,13 @@ The project uses decimal increments with carry: `0.1.8`, `0.1.9`, `0.2.0`,
 Versions from 0.1.8 onward use one annotated, unsigned `vX.Y.Z` tag after the
 full gate; no new RC tags. Historical RC tags remain part of history.
 
-The current release baseline is `v0.3.9`. Never move an existing public tag.
-The current source version is `0.3.10`; version 0.3.4 was intentionally skipped
-by explicit versioning decision. Migrations 001–004 are immutable and no new
-migration is required for the performance optimization.
+The current public release baseline is `v0.3.10` at
+`56a65b9173b7eb64a1727a558c29418be0aff7b6`. Never move an existing public tag.
+Version 0.3.4 was intentionally skipped by explicit versioning decision.
+Migrations 001–004 are immutable and no new migration was required for 0.3.10.
+A GitHub Release does not prove what is installed on a production host: verify
+the active release, runtime identity and health on that host before any
+production claim or operation.
 
 Version 0.3.0 removes user-visible Collection management while retaining the
 historical tables and deprecated APIs for compatibility. Migration 004 owns
@@ -103,7 +119,7 @@ Version 0.3.10 throttles persistent Session touches without changing fixed
 expiration, commits authoritative node-import responses directly to protected
 workspace state and adds safe Server-Timing diagnostics to authenticated
 management APIs. Existing React Router, minimatch and cross-spawn dependencies
-are updated to advisory-patched releases without adding a package.
+were updated for advisories known at release time without adding a package.
 
 ## Git Safety And Privacy
 

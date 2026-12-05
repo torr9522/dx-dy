@@ -37,7 +37,7 @@ Caddy templates live in [`deploy/native`](../deploy/native). The application has
 
 ```text
 Node * <-> * Subscription via subscription_nodes (Global relationship mirror)
-NodeGroup 1 -> * Global Node (required ownership, schema 004 Candidate)
+NodeGroup 1 -> * Global Node (required ownership, schema 004)
 Subscription 1 -> * subscription_entries(position) -> Global or Local Node
 Subscription 1 -> * subscription_local_nodes
 Node * <-> * Collection   via node_collection_members
