@@ -2,8 +2,8 @@ packages:
   - "."
 overrides:
   body-parser: 2.4.0
-  cross-spawn: 7.1.0
-  minimatch: 11.0.8
+  cross-spawn: 7.1.2
+  minimatch: 11.0.10
   qs: 6.16.1
 allowBuilds:
   argon2: true
